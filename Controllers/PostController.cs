@@ -628,6 +628,15 @@ namespace intellectualconversationforumAPI.Controllers
                 };                 
                 command.Parameters.Add(postguidOut);
 
+                var remainingSeconds = new MySqlParameter(
+                    "@remainingSecondsOut",
+                    MySqlDbType.Int32)
+                {
+                    Direction = ParameterDirection.Output
+                };
+
+                command.Parameters.Add(remainingSeconds);
+                
                 await command.ExecuteNonQueryAsync();
 
                 int resultCode = result.Value == DBNull.Value
@@ -639,6 +648,24 @@ namespace intellectualconversationforumAPI.Controllers
                     : Convert.ToInt32(postidOut.Value);
                 
                 string postguid = postguidOut.Value?.ToString();
+
+                // Add it here
+                int remainingSecondsValue =
+                    remainingSeconds.Value == DBNull.Value
+                        ? 0
+                        : Convert.ToInt32(remainingSeconds.Value);
+
+                if (resultCode == -2)
+                {
+                    await transaction.RollbackAsync();
+
+                    return StatusCode(429, new
+                    {
+                        success = false,
+                        message = $"Please wait {remainingSeconds} seconds before creating another post.",
+                        remainingSeconds
+                    });
+                }
 
                 if (resultCode == 0)
                 {
@@ -786,16 +813,24 @@ namespace intellectualconversationforumAPI.Controllers
             }
         }
 
+
+
         [HttpPost(Name = "AddComment")]
-        public async Task<ActionResult> AddComment(string postguid, [FromBody] FormCommentNew model)
+        public async Task<ActionResult> AddComment(
+            string postguid,
+            [FromBody] FormCommentNew model)
         {
             if (!ModelState.IsValid)
             {
-                return BadRequest(new { message = "The form is not valid" });
+                return BadRequest(new
+                {
+                    success = false,
+                    message = "The form is not valid"
+                });
             }
 
             var connection = (MySqlConnection)
-            _context.Database.GetDbConnection();
+                _context.Database.GetDbConnection();
 
             bool openedConnection = false;
 
@@ -807,27 +842,47 @@ namespace intellectualconversationforumAPI.Controllers
                     openedConnection = true;
                 }
 
-                await using var command = new MySqlCommand("InsertComment", connection);
+                await using var command = new MySqlCommand(
+                    "InsertComment", connection);
+
                 command.CommandType = CommandType.StoredProcedure;
 
                 command.Parameters.AddWithValue("@postGuidIn", postguid);
                 command.Parameters.AddWithValue("@userGuidIn", model.userguid);
                 command.Parameters.AddWithValue("@commentIn", model.comment);
-                var result = new MySqlParameter("@resultIn", MySqlDbType.Int32)
+
+                var result = new MySqlParameter(
+                    "@resultIn", MySqlDbType.Int32)
                 {
                     Direction = ParameterDirection.Output
                 };
+
                 command.Parameters.Add(result);
-                var postcommentIdParam = new MySqlParameter( "@postcommentIdOut", MySqlDbType.UInt32)
+
+                var postcommentIdParam = new MySqlParameter(
+                    "@postcommentIdOut", MySqlDbType.UInt32)
                 {
                     Direction = ParameterDirection.Output
                 };
+
                 command.Parameters.Add(postcommentIdParam);
+
+                var secondsRemainingParam = new MySqlParameter(
+                    "@secondsRemainingOut", MySqlDbType.Int32)
+                {
+                    Direction = ParameterDirection.Output
+                };
+
+                command.Parameters.Add(secondsRemainingParam);
 
                 await command.ExecuteNonQueryAsync();
 
                 int resultCode = Convert.ToInt32(result.Value);
 
+                int secondsRemaining = Convert.ToInt32(
+                    secondsRemainingParam.Value);
+
+                // Duplicate comment
                 if (resultCode == 0)
                 {
                     return Conflict(new
@@ -837,15 +892,39 @@ namespace intellectualconversationforumAPI.Controllers
                     });
                 }
 
+                // Invalid user or post
                 if (resultCode == -1)
                 {
                     return BadRequest(new
                     {
                         success = false,
-                        message = "The user could not be found."
+                        message = "The user or post could not be found."
                     });
                 }
 
+                // Minimum comment interval restriction
+                if (resultCode == -2)
+                {
+                    return StatusCode(429, new
+                    {
+                        success = false,
+                        message = $"Please wait {secondsRemaining} seconds before creating another comment.",
+                        secondsRemaining = secondsRemaining
+                    });
+                }
+
+                // Maximum comments per rolling minute restriction
+                if (resultCode == -3)
+                {
+                    return StatusCode(429, new
+                    {
+                        success = false,
+                        message = $"You have reached the maximum number of comments allowed within one minute. Please wait {secondsRemaining} seconds before commenting again.",
+                        secondsRemaining = secondsRemaining
+                    });
+                }
+
+                // Unexpected result
                 if (resultCode != 1)
                 {
                     return StatusCode(500, new
@@ -855,12 +934,17 @@ namespace intellectualconversationforumAPI.Controllers
                     });
                 }
 
-                uint postcommentId = Convert.ToUInt32(postcommentIdParam.Value);
+                uint postcommentId = Convert.ToUInt32(
+                    postcommentIdParam.Value);
 
-                await using var notificationCommand = new MySqlCommand("AddNotification", connection);
+                // Add notification
+                await using var notificationCommand =
+                    new MySqlCommand("AddNotification", connection);
+
                 notificationCommand.CommandType = CommandType.StoredProcedure;
 
-                notificationCommand.Parameters.AddWithValue("@postcommentidIn", postcommentId);
+                notificationCommand.Parameters.AddWithValue(
+                    "@postcommentidIn", postcommentId);
 
                 await notificationCommand.ExecuteNonQueryAsync();
 
@@ -886,6 +970,7 @@ namespace intellectualconversationforumAPI.Controllers
                 }
             }
         }
+
 
         [HttpDelete(Name = "DeletePost")]
         public async Task<ActionResult> DeletePost(string guid)

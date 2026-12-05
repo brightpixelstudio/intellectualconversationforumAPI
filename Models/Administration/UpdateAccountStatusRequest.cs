@@ -8,5 +8,6 @@ namespace intellectualconversationforumAPI.Models.Administration
         public int userid { get; set; }
         public int accountstatusid { get; set; }
         public string reason { get; set; } = string.Empty;
+        public int? suspensiondays { get; set; }
     }
 }

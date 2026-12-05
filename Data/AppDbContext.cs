@@ -7,6 +7,7 @@
     using intellectualconversationAPI.Models.Statsitics;
     using intellectualconversationforumAPI.Models.Idea;
     using intellectualconversationforumAPI.Models.Reported;
+    using intellectualconversationforumAPI.Models.Reported;
     using Microsoft.EntityFrameworkCore;
 
     public class AppDbContext : DbContext
@@ -69,6 +70,10 @@
         public DbSet<FormIdeaNew> FormIdeaNew { get; set; }
         public DbSet<GetIdeaType> GetIdeaType { get; set; }
         public DbSet<GetIdeaStatus> GetIdeaStatus { get; set; }
+
+        // site settings
+        public DbSet<SiteSetting> SiteSetting { get; set; }
+
 
     }
 }

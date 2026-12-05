@@ -228,54 +228,14 @@ namespace intellectualconversationforumAPI.Controllers
                     }
                 }
 
-                // Resolve target member's internal ID.
-                using (var command = connection.CreateCommand())
-                {
-                    command.CommandText =
-                        "SELECT userid FROM `user` WHERE userid = @userid LIMIT 1;";
-
-                    var parameter = command.CreateParameter();
-                    parameter.ParameterName = "@userid";
-                    parameter.Value = model.userid;
-                    command.Parameters.Add(parameter);
-
-                    var result = await command.ExecuteScalarAsync();
-
-                    if (result == null || result == DBNull.Value)
-                        return NotFound(new { message = "Member not found." });
-
-                    userId = Convert.ToInt32(result);
-                }
-
-                // Verify account status exists.
-                using (var command = connection.CreateCommand())
-                {
-                    command.CommandText =
-                        "SELECT COUNT(*) FROM accountstatus WHERE accountstatusid = @statusid;";
-
-                    var parameter = command.CreateParameter();
-                    parameter.ParameterName = "@statusid";
-                    parameter.Value = model.accountstatusid;
-                    command.Parameters.Add(parameter);
-
-                    var result = await command.ExecuteScalarAsync();
-
-                    if (Convert.ToInt32(result) == 0)
-                    {
-                        return BadRequest(new
-                        {
-                            message = "Account status does not exist."
-                        });
-                    }
-                }
-
                 // Update account status and insert history.
                 using (var command = connection.CreateCommand())
                 {
                     command.CommandText =
                         "CALL UpdateAccountStatus(" +
                         "@userIdIn, @accountStatusIdIn, " +
-                        "@changedByUserIdIn, @reasonIn);";
+                        "@changedByUserIdIn, @reasonIn, " +
+                        "@suspensionDaysIn);";
 
                     void AddParameter(string name, object value)
                     {
@@ -289,10 +249,13 @@ namespace intellectualconversationforumAPI.Controllers
                     AddParameter("@accountStatusIdIn", model.accountstatusid);
                     AddParameter("@changedByUserIdIn", adminId);
                     AddParameter("@reasonIn", model.reason.Trim());
+                    AddParameter(
+                        "@suspensionDaysIn",
+                        (object?)model.suspensiondays ?? DBNull.Value
+                    );
 
                     await command.ExecuteNonQueryAsync();
                 }
-
                 return Ok(new
                 {
                     success = true,

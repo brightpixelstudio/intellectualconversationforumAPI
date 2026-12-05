@@ -1,6 +1,6 @@
 ﻿using intellectualconversationAPI.Data;
 using intellectualconversationAPI.Models.Announcements;
-
+using intellectualconversationforumAPI.Models.Announcement;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -26,8 +26,37 @@ namespace intellectualconversationforumAPI.Controllers
 
         // GET: /Announcement/GetAnnouncements
         [HttpGet("GetAnnouncements")]
-        public async Task<IActionResult> GetAnnouncements()
+        public async Task<IActionResult> GetAnnouncements([FromQuery] FormGetAnnouncements model)
         {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
+
+            try
+            {
+                var ideas = await _context.Set<Announcement>()
+                    .FromSqlRaw(
+                        "CALL GetAnnouncements({0}, {1}, {2})",
+                        model.StartDate,
+                        model.EndDate,
+                        model.ActiveOnly
+                    )
+                    .ToListAsync();
+
+                return Ok(ideas);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error retrieving announcements.");
+                return StatusCode(500, new
+                {
+                    success = false,
+                    message = "An error occurred while retrieving announcements.",
+                    error = ex.Message,
+                    innerError = ex.InnerException?.Message
+                });
+            }
+
+            /*
             var connection = _context.Database.GetDbConnection();
 
             try
@@ -64,6 +93,7 @@ namespace intellectualconversationforumAPI.Controllers
                 _logger.LogError(ex, "Error retrieving announcements");
                 return StatusCode(500, new { message = "Error retrieving announcements." });
             }
+            */
         }
 
         // POST: /Announcement/InsertAnnouncement
