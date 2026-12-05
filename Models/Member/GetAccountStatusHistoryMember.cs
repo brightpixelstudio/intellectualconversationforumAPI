@@ -15,5 +15,7 @@ namespace intellectualconversationAPI.Models.Member
         public int changedbyuserid { get; set; }
         public string? changedbyname { get; set; }
         public string? reason { get; set; }
+        public DateTime? suspendeduntildate { get; set; }
+
     }
 }

@@ -312,7 +312,10 @@ namespace intellectualconversationforumAPI.Controllers
                             : reader.GetString("reason"),
                         changedbyname = reader.IsDBNull(reader.GetOrdinal("changedbyname"))
                             ? string.Empty
-                            : reader.GetString("changedbyname")
+                            : reader.GetString("changedbyname"),
+                        suspendeduntildate = reader.IsDBNull(reader.GetOrdinal("suspendeduntildate"))
+                            ? (DateTime?)null
+                            : reader.GetDateTime("suspendeduntildate"),
                     });
                 }
                 return Ok(results);

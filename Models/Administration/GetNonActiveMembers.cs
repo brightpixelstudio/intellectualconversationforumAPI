@@ -14,5 +14,6 @@ namespace intellectualconversationforumAPI.Models.Administration
         public int changedbyuserid { get; set; }
         public string reason { get; set; } = "";
         public string changedbyname { get; set; } = "";
+        public DateTime? suspendeduntildate { get; set; }
     }
 }
