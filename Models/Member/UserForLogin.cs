@@ -14,5 +14,6 @@ namespace intellectualconversationAPI.Models
         public int accountstatusid { get; set; }
         public int usertypeid { get; set; }
         public string accountstatus { get; set; } = string.Empty;
+        public DateTime? suspendeduntildate { get; set; }
     }
 }

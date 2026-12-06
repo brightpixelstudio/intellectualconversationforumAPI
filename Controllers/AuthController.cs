@@ -26,6 +26,7 @@ namespace intellectualconversationAPI.Controllers
             _configuration = configuration;
         }
 
+
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginRequest request)
         {
@@ -57,8 +58,14 @@ namespace intellectualconversationAPI.Controllers
                 });
             }
 
-            // Reject accounts that are not active.
-            if (member.accountstatusid != 1)
+            // Verify password before revealing account status.
+            bool needsRehash;
+            var passwordValid = _passwordService.VerifyPassword(
+                request.Password,
+                member.password,
+                out needsRehash);
+
+            if (!passwordValid)
             {
                 return Unauthorized(new
                 {
@@ -66,11 +73,50 @@ namespace intellectualconversationAPI.Controllers
                 });
             }
 
-            // Verify either an existing hash or a legacy plaintext password.
-            bool needsRehash;
-            var passwordValid = _passwordService.VerifyPassword(request.Password, member.password,out needsRehash);
+            // Check whether a suspended account's suspension has expired.
+            if (member.accountstatusid == 2)
+            {
+                await _context.Database.ExecuteSqlRawAsync(
+                    "CALL RestoreExpiredSuspension({0})",
+                    member.guid);
 
-            if (!passwordValid)
+                // Reload member to get the updated account status.
+                var updatedUsers = await _context.UserForLogin
+                    .FromSqlRaw("CALL GetUserForLogin({0})", login)
+                    .AsNoTracking()
+                    .ToListAsync();
+
+                member = updatedUsers.FirstOrDefault();
+
+                if (member == null)
+                {
+                    return Unauthorized(new
+                    {
+                        message = "Invalid username/email or password."
+                    });
+                }
+            }
+
+            // Handle remaining account statuses.
+            if (member.accountstatusid == 2)
+            {
+                return Unauthorized(new
+                {
+                    code = "ACCOUNT_SUSPENDED",
+                    message = $"Your account is temporarily suspended until {member.suspendeduntildate:MMMM dd, yyyy h:mm tt}."
+                });
+            }
+
+            if (member.accountstatusid == 3)
+            {
+                return Unauthorized(new
+                {
+                    code = "ACCOUNT_BANNED",
+                    message = "Your account has been disabled. Please contact an administrator."
+                });
+            }
+
+            if (member.accountstatusid != 1)
             {
                 return Unauthorized(new
                 {
@@ -82,24 +128,27 @@ namespace intellectualconversationAPI.Controllers
             if (needsRehash)
             {
                 var newHash = _passwordService.HashPassword(request.Password);
-                await _context.Database.ExecuteSqlRawAsync("CALL UpdateUserPasswordById({0}, {1})", member.userid, newHash);
+
+                await _context.Database.ExecuteSqlRawAsync(
+                    "CALL UpdateUserPasswordById({0}, {1})",
+                    member.userid,
+                    newHash);
             }
 
-            // Update the last login date
-            await _context.Database.ExecuteSqlRawAsync("CALL UpdateUserLastLoginById({0})",member.userid);
+            // Update the last login date.
+            await _context.Database.ExecuteSqlRawAsync(
+                "CALL UpdateUserLastLoginById({0})",
+                member.userid);
 
             // Read JWT settings from User Secrets or environment variables.
             var issuer = _configuration["Jwt:Issuer"]
-                ?? throw new InvalidOperationException(
-                    "Jwt:Issuer is missing.");
+                ?? throw new InvalidOperationException("Jwt:Issuer is missing.");
 
             var audience = _configuration["Jwt:Audience"]
-                ?? throw new InvalidOperationException(
-                    "Jwt:Audience is missing.");
+                ?? throw new InvalidOperationException("Jwt:Audience is missing.");
 
             var configuredKey = _configuration["Jwt:Key"]
-                ?? throw new InvalidOperationException(
-                    "Jwt:Key is missing.");
+                ?? throw new InvalidOperationException("Jwt:Key is missing.");
 
             var keyBytes = Convert.FromBase64String(configuredKey);
 
@@ -114,21 +163,10 @@ namespace intellectualconversationAPI.Controllers
 
             var claims = new[]
             {
-                new Claim(
-                    ClaimTypes.NameIdentifier,
-                    member.guid),
-
-                new Claim(
-                    ClaimTypes.Name,
-                    member.username),
-
-                new Claim(
-                    "userid",
-                    member.userid.ToString()),
-
-                new Claim(
-                    "usertypeid",
-                    member.usertypeid.ToString())
+                new Claim(ClaimTypes.NameIdentifier, member.guid),
+                new Claim(ClaimTypes.Name, member.username),
+                new Claim("userid", member.userid.ToString()),
+                new Claim("usertypeid", member.usertypeid.ToString())
             };
 
             var jwt = new JwtSecurityToken(
@@ -139,8 +177,7 @@ namespace intellectualconversationAPI.Controllers
                 expires: expires,
                 signingCredentials: credentials);
 
-            var token = new JwtSecurityTokenHandler()
-                .WriteToken(jwt);
+            var token = new JwtSecurityTokenHandler().WriteToken(jwt);
 
             return Ok(new
             {
