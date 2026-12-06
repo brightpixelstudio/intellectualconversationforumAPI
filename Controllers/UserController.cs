@@ -170,17 +170,28 @@ namespace intellectualconversationforumAPI.Controllers
         [HttpGet(Name = "GetAccountStatusHistoryMember")]
         public async Task<ActionResult<IEnumerable<GetAccountStatusHistoryMember>>> GetAccountStatusHistoryMember(string userguid)
         {
-            // Define the parameter to prevent SQL Injection
-            var guidIn = new MySqlParameter("@guidIn", userguid);
+            try
+            {
+                // Define the parameter to prevent SQL Injection
+                var guidIn = new MySqlParameter("@guidIn", userguid);
 
-            // MySQL utilizes the 'CALL' syntax
-            var getcomments = await _context.GetAccountStatusHistoryMember
-                .FromSqlRaw("CALL GetAccountStatusHistoryMember({0})", guidIn)
-                .AsNoTracking()
-                .ToListAsync();
+                // MySQL utilizes the 'CALL' syntax
+                var getcomments = await _context.GetAccountStatusHistoryMember
+                    .FromSqlRaw("CALL GetAccountStatusHistoryMember({0})", guidIn)
+                    .AsNoTracking()
+                    .ToListAsync();
 
-            // return results
-            return Ok(getcomments);
+                // Return results
+                return Ok(getcomments);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    message = "An error occurred while retrieving account status history.",
+                    error = ex.Message
+                });
+            }
         }
 
         [HttpGet(Name = "GetPostsWithMostCommentsMember")]

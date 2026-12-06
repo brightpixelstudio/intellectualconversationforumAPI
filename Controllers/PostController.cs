@@ -39,7 +39,7 @@ namespace intellectualconversationforumAPI.Controllers
         }
 
         [HttpGet(Name = "GetPostsByCategoryUserRating")]
-        public async Task<ActionResult<IEnumerable<GetPostsByCategoryUserRating>>> GetPostsByCategoryUserRating(int? postcatagoryId, string? userGuid, float? rating, string? searchString, string userloginguid)
+        public async Task<ActionResult<IEnumerable<GetPostsByCategoryUserRating>>> GetPostsByCategoryUserRating(int selectedSortType, int? postcatagoryId, string? userGuid, float? rating, string? searchString, string userloginguid)
         {
             var connection = _context.Database.GetDbConnection();
 
@@ -52,8 +52,11 @@ namespace intellectualconversationforumAPI.Controllers
 
                 using var command = connection.CreateCommand();
 
-                command.CommandText = "CALL GetPostsByCategoryUserRating(@postcatagoryidIn, @guidIn, @ratingIn, @searchStringIn, @userguidIn)";
+                command.CommandText = "CALL GetPostsByCategoryUserRating(@sortTypeIn, @postcatagoryidIn, @guidIn, @ratingIn, @searchStringIn, @userguidIn)";
                 command.CommandType = CommandType.Text;
+
+                command.Parameters.Add(new MySqlParameter(
+                    "@sortTypeIn", (object?)selectedSortType));
 
                 command.Parameters.Add(new MySqlParameter(
                     "@postcatagoryidIn", (object?)postcatagoryId ?? DBNull.Value));
@@ -178,7 +181,7 @@ namespace intellectualconversationforumAPI.Controllers
         }
 
         [HttpGet(Name = "GetPostsMyFeed")]
-        public async Task<ActionResult<IEnumerable<GetPostsByCategoryUserRating>>> getPostsMyFeed(string? userGuid)
+        public async Task<ActionResult<IEnumerable<GetPostsByCategoryUserRating>>> getPostsMyFeed(int selectedSortType, string? userGuid)
         {
             var connection = _context.Database.GetDbConnection();
 
@@ -191,8 +194,11 @@ namespace intellectualconversationforumAPI.Controllers
 
                 using var command = connection.CreateCommand();
 
-                command.CommandText = "CALL GetPostsMyFeedBySettings(@guidIn)";
+                command.CommandText = "CALL GetPostsMyFeedBySettings(@sortTypeIn, @guidIn)";
                 command.CommandType = CommandType.Text;
+
+                command.Parameters.Add(new MySqlParameter(
+                    "@sortTypeIn", (object?)selectedSortType));
 
                 command.Parameters.Add(new MySqlParameter(
                     "@guidIn", (object?)userGuid ?? DBNull.Value));
@@ -954,7 +960,7 @@ namespace intellectualconversationforumAPI.Controllers
                     message = "Comment successfully inserted"
                 });
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 return StatusCode(500, new
                 {
