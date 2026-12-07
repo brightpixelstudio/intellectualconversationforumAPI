@@ -8,7 +8,8 @@ using intellectualconversationAPI.Models.Statsitics;
 using intellectualconversationAPI.Services;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
-using intellectualconversationforumAPI.Models.Reported;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace intellectualconversationforumAPI.Controllers
 {
@@ -40,12 +41,22 @@ namespace intellectualconversationforumAPI.Controllers
                     "Profile images container is missing.");
         }
 
+        [Authorize]        
         [HttpGet(Name = "GetLatestLoginsMembers")]
         public async Task<ActionResult<IEnumerable<GetLatestLoginsMembers>>> GetLatestLoginsMembers()
         {
+            // Get the logged-in member from the JWT
+            var loggedInUserGuid = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (string.IsNullOrEmpty(loggedInUserGuid))
+                return Unauthorized();
+
+            // Define parameter
+            var viewGuidIn = new MySqlParameter("@viewGuidIn", loggedInUserGuid);
+
             // MySQL utilizes the 'CALL' syntax
             var getusers = await _context.GetLatestLoginsMembers
-                .FromSqlRaw("CALL GetLatestLoginsMembers()")
+                .FromSqlRaw("CALL GetLatestLoginsMembers({0})", viewGuidIn)
                 .ToListAsync();
 
             if (getusers.Count == 0)
@@ -60,13 +71,23 @@ namespace intellectualconversationforumAPI.Controllers
             // return results
             return Ok(getusers);
         }
-
+        
+        [Authorize]
         [HttpGet(Name = "GetNewestMembers")]
         public async Task<ActionResult<IEnumerable<GetNewestMembers>>> GetNewestMembers()
         {
+            // Get the logged-in member from the JWT
+            var loggedInUserGuid = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (string.IsNullOrEmpty(loggedInUserGuid))
+                return Unauthorized();
+
+            // Define parameter
+            var viewGuidIn = new MySqlParameter("@viewGuidIn", loggedInUserGuid);
+
             // MySQL utilizes the 'CALL' syntax
             var getusers = await _context.GetNewestMembers
-                .FromSqlRaw("CALL GetNewestMembers()")
+                .FromSqlRaw("CALL GetNewestMembers({0})", viewGuidIn)
                 .ToListAsync();
 
             if (getusers.Count == 0)
@@ -209,13 +230,21 @@ namespace intellectualconversationforumAPI.Controllers
             return Ok(getposts);
         }
 
+        [Authorize]
         [HttpGet(Name = "GetProfileMember")]
         public async Task<IActionResult> GetProfileMember(string userGuid)
         {
+            // Get the logged-in member from the JWT
+            var loggedInUserGuid = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (string.IsNullOrEmpty(loggedInUserGuid))
+                return Unauthorized();
+
             var guidIn = new MySqlParameter("@guidIn", userGuid);
+            var viewerGuidIn = new MySqlParameter("@viewerGuidIn", loggedInUserGuid);
 
             var getprofile = await _context.GetProfileMember
-                .FromSqlRaw("CALL GetProfileMember({0})", guidIn)
+                .FromSqlRaw("CALL GetProfileMember({0}, {1})", guidIn, viewerGuidIn)
                 .ToListAsync();
 
             if (getprofile.Count == 0)
@@ -240,9 +269,9 @@ namespace intellectualconversationforumAPI.Controllers
                 member.name,
                 member.username,
                 member.email,
-                member.zipcode,
                 member.city,
                 member.state,
+                member.distanceinmiles,
                 member.count,
                 member.profile,
                 member.datelastpost,

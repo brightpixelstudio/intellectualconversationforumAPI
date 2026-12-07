@@ -27,6 +27,7 @@ namespace intellectualconversationAPI.Models.Posts
         public string? city { get; set; }
         public string? state { get; set; }
         public int? zipcode { get; set; }
+        public double? distanceinmiles { get; set; }
         public string? type { get; set; }
         public bool ispinned { get; set; }
         public DateTime? datepinned { get; set; }

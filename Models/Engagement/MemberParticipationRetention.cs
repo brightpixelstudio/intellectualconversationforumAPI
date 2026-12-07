@@ -18,6 +18,8 @@
 
         public string? State { get; set; }
 
+        public double? DistanceInMiles { get; set; }
+
         public DateTime DateAdded { get; set; }
 
         public string RetentionType { get; set; } = string.Empty;

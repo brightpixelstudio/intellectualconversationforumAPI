@@ -18,6 +18,8 @@
 
         public string? State { get; set; }
 
+        public double? DistanceInMiles { get; set; }
+
         public int PostsInRange { get; set; }
 
         public int CommentsInRange { get; set; }

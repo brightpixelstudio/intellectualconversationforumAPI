@@ -3,6 +3,9 @@ using intellectualconversationAPI.Data;
 using Microsoft.EntityFrameworkCore;
 using intellectualconversationAPI.Models.Statsitics;
 using intellectualconversationAPI.Services;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
+using MySqlConnector;
 
 namespace intellectualconversationforumAPI.Controllers
 {
@@ -42,13 +45,23 @@ namespace intellectualconversationforumAPI.Controllers
             // return results
             return Ok(getrecords);
         }
-
+        
+        [Authorize]
         [HttpGet(Name = "GetMostPostsMembers")]
         public async Task<ActionResult<IEnumerable<GetMostPostsMembers>>> GetMostPostsMembers()
         {
-            // MySQL utilizes the 'CALL' syntax
+            // Get the logged-in member from the JWT
+            var loggedInUserGuid = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (string.IsNullOrEmpty(loggedInUserGuid))
+                return Unauthorized();
+
+            // Define parameter
+            var viewGuidIn = new MySqlParameter("@viewGuidIn", loggedInUserGuid);
+
+            // MySQL utilizes the CALL syntax
             var getrecords = await _context.GetMostPostsMembers
-                .FromSqlRaw("CALL GetMostPostsMembers()")
+                .FromSqlRaw("CALL GetMostPostsMembers({0})", viewGuidIn)
                 .ToListAsync();
 
             if (getrecords.Count == 0)
@@ -60,7 +73,6 @@ namespace intellectualconversationforumAPI.Controllers
                 record => record.profileimagekey,
                 (record, url) => record.profileimageurl = url);
 
-            // return results
             return Ok(getrecords);
         }
 

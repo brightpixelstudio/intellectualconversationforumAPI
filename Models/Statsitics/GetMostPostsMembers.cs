@@ -14,6 +14,7 @@ namespace intellectualconversationAPI.Models.Statsitics
         public int zipcode { get; set; }
         public string? city { get; set; }
         public string? state { get; set; }
+        public double? distanceinmiles { get; set; }
         public string? profile { get; set; }
         public DateTime dateadded { get; set; }
         public DateTime datelastlogin { get; set; }

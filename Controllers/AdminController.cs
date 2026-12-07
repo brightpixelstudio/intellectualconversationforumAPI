@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MySqlConnector;
 using System.Data;
+using System.Security.Claims;
 
 namespace intellectualconversationforumAPI.Controllers
 {
@@ -77,12 +78,14 @@ namespace intellectualconversationforumAPI.Controllers
             }
         }
 
+        [Authorize]
         [HttpGet("SearchMembers")]
         public async Task<IActionResult> SearchMembers([FromQuery] string searchText)
         {
-            var userIdClaim = User.FindFirst("userid")?.Value;
+            // Get the logged-in member from the JWT
+            var loggedInUserGuid = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
-            if (!int.TryParse(userIdClaim, out int userId))
+            if (string.IsNullOrEmpty(loggedInUserGuid))
                 return Unauthorized();
 
             searchText = searchText?.Trim() ?? "";
@@ -110,6 +113,11 @@ namespace intellectualconversationforumAPI.Controllers
                     parameter.Value = searchText;
                     command.Parameters.Add(parameter);
 
+                    var parameter2 = command.CreateParameter();
+                    parameter2.ParameterName = "viewerGuidIn";
+                    parameter2.Value = loggedInUserGuid;
+                    command.Parameters.Add(parameter2);
+
                     await using var reader = await command.ExecuteReaderAsync();
 
                     while (await reader.ReadAsync())
@@ -128,6 +136,9 @@ namespace intellectualconversationforumAPI.Controllers
                             zipcode = Convert.ToInt32(reader["zipcode"]),
                             city = reader["city"].ToString()!,
                             state = reader["state"].ToString()!,
+                            distanceinmiles = reader["distanceinmiles"] == DBNull.Value
+                                ? null
+                                : Convert.ToDouble(reader["distanceinmiles"]),
                             postcount = Convert.ToInt32(reader["postcount"]),
                             profile = reader["profile"].ToString()!,
                             datelastlogin = Convert.ToDateTime(reader["datelastlogin"]),
@@ -152,8 +163,8 @@ namespace intellectualconversationforumAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex,
-                    "Error searching members for administrator {UserId}",
-                    userId);
+                    "Error searching members for administrator"
+                    );
 
                 return StatusCode(500,
                     new { message = "Unable to search members." });

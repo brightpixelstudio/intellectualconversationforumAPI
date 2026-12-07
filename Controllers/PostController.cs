@@ -80,6 +80,7 @@ namespace intellectualconversationforumAPI.Controllers
                 // Result set 1: Posts
                 while (await reader.ReadAsync())
                 {
+                    var distanceOrdinal = reader.GetOrdinal("distanceinmiles");
                     var usertypeOrdinal = reader.GetOrdinal("usertypeid");
                     var typeOrdinal = reader.GetOrdinal("type");
 
@@ -121,6 +122,9 @@ namespace intellectualconversationforumAPI.Controllers
                         city = reader.GetString(reader.GetOrdinal("city")),
                         state = reader.GetString(reader.GetOrdinal("state")),
                         zipcode = reader.GetInt32(reader.GetOrdinal("zipcode")),
+                        distanceinmiles = reader.IsDBNull(distanceOrdinal)
+                            ? null
+                            : reader.GetDouble(distanceOrdinal),
                         type = reader.GetString(reader.GetOrdinal("type")),
                         ispinned = reader.GetBoolean(reader.GetOrdinal("ispinned")),
                         datepinned = reader.IsDBNull(reader.GetOrdinal("datepinned"))
@@ -210,6 +214,7 @@ namespace intellectualconversationforumAPI.Controllers
                 // Result set 1: Posts
                 while (await reader.ReadAsync())
                 {
+                    var distanceOrdinal = reader.GetOrdinal("distanceinmiles");
                     getrecords.Add(new GetPostsByCategoryUserRating
                     {
                         postid = reader.GetInt32(reader.GetOrdinal("postid")),
@@ -246,6 +251,9 @@ namespace intellectualconversationforumAPI.Controllers
                         city = reader.GetString(reader.GetOrdinal("city")),
                         state = reader.GetString(reader.GetOrdinal("state")),
                         zipcode = reader.GetInt32(reader.GetOrdinal("zipcode")),
+                        distanceinmiles = reader.IsDBNull(distanceOrdinal)
+                            ? null
+                            : reader.GetDouble(distanceOrdinal),
                         type = reader.GetString(reader.GetOrdinal("type")),
                         ispinned = reader.GetBoolean(reader.GetOrdinal("ispinned")),
                         datepinned = reader.IsDBNull(reader.GetOrdinal("datepinned"))
@@ -450,6 +458,12 @@ namespace intellectualconversationforumAPI.Controllers
         [HttpGet(Name = "GetPostComments")]
         public async Task<ActionResult<IEnumerable<GetPostComments>>> GetPostComments(string postGuid, string userguid)
         {
+            // Get the logged-in member from the JWT
+            var loggedInUserGuid = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (string.IsNullOrEmpty(loggedInUserGuid))
+                return Unauthorized();
+
             var getrecords = new List<GetPostComments>();
 
             // Open connection from your existing EF context
@@ -465,11 +479,14 @@ namespace intellectualconversationforumAPI.Controllers
                 // Add the parameter cleanly
                 command.Parameters.Add(new MySqlParameter("@guidIn", postGuid));
                 command.Parameters.Add(new MySqlParameter("@userguidIn", userguid));
+                command.Parameters.Add(new MySqlParameter("@viewerGuidIn", loggedInUserGuid));
 
                 using (var reader = await command.ExecuteReaderAsync())
                 {
                     while (await reader.ReadAsync())
                     {
+                        var distanceOrdinal = reader.GetOrdinal("distanceinmiles");
+
                         // Map your object manually to prevent tracking/stale data leaks
                         var record = new GetPostComments
                         {
@@ -495,6 +512,10 @@ namespace intellectualconversationforumAPI.Controllers
                             city = reader.GetString("city"),
                             state = reader.GetString("state"),
                             zipcode = reader.GetInt32("zipcode"),
+                            distanceinmiles = reader.IsDBNull(distanceOrdinal)
+                                ? null
+                                : reader.GetDouble(distanceOrdinal),
+
                             type = reader.GetString("type"),
                             commentprofileimagekey =
                                 reader.IsDBNull(reader.GetOrdinal("commentprofileimagekey"))

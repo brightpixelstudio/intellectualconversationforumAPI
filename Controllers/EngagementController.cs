@@ -50,25 +50,35 @@ namespace intellectualconversationforumAPI.Controllers
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
 
-            if (model.StartDate == default || model.EndDate == default ||  model.StartDate.Date > model.EndDate.Date)
+            if (model.StartDate == default ||
+                model.EndDate == default ||
+                model.StartDate.Date > model.EndDate.Date)
             {
                 return BadRequest("Invalid date range.");
             }
 
-            var connection = (MySqlConnection)_context.Database.GetDbConnection();
-
-            bool closeConnection = connection.State == ConnectionState.Closed;
+            MySqlConnection? connection = null;
+            bool closeConnection = false;
 
             try
             {
+                connection = (MySqlConnection)_context.Database.GetDbConnection();
+
+                closeConnection = connection.State == ConnectionState.Closed;
+
                 if (closeConnection)
                     await connection.OpenAsync();
 
-                await using var command = new MySqlCommand("GetEngagementCommunityOverview", connection);
+                await using var command = new MySqlCommand(
+                    "GetEngagementCommunityOverview", connection);
 
                 command.CommandType = CommandType.StoredProcedure;
-                command.Parameters.Add("@startDateIn", MySqlDbType.Date).Value = model.StartDate.Date;
-                command.Parameters.Add("@endDateIn", MySqlDbType.Date).Value = model.EndDate.Date;
+
+                command.Parameters.Add("@startDateIn", MySqlDbType.Date).Value =
+                    model.StartDate.Date;
+
+                command.Parameters.Add("@endDateIn", MySqlDbType.Date).Value =
+                    model.EndDate.Date;
 
                 await using var reader = await command.ExecuteReaderAsync();
 
@@ -89,14 +99,19 @@ namespace intellectualconversationforumAPI.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error retrieving community overview.");
+                _logger.LogError(ex,
+                    "Error retrieving community overview.");
 
-                return StatusCode(500, "An error occurred retrieving community statistics.");
+                return StatusCode(500,
+                    "An error occurred retrieving community statistics.");
             }
             finally
             {
-                if (closeConnection && connection.State == ConnectionState.Open)
+                if (closeConnection &&
+                    connection?.State == ConnectionState.Open)
+                {
                     await connection.CloseAsync();
+                }
             }
         }
 
@@ -104,6 +119,12 @@ namespace intellectualconversationforumAPI.Controllers
         public async Task<IActionResult> GetEngagementMemberParticipation(
             [FromBody] EngagementMemberParticipationRequest request)
         {
+            // Get the logged-in member from the JWT
+            var loggedInUserGuid = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (string.IsNullOrEmpty(loggedInUserGuid))
+                return Unauthorized();
+
             DateTime startDate = request.StartDate;
             DateTime endDate = request.EndDate;
 
@@ -118,12 +139,10 @@ namespace intellectualconversationforumAPI.Controllers
                 "GetEngagementMemberParticipation", connection);
 
             command.CommandType = CommandType.StoredProcedure;
-
-            Console.WriteLine($"Start Date: {startDate:yyyy-MM-dd}");
-            Console.WriteLine($"End Date: {endDate:yyyy-MM-dd}");
             
             command.Parameters.Add("startDateIn", MySqlDbType.Date).Value = startDate.Date;
             command.Parameters.Add("endDateIn", MySqlDbType.Date).Value = endDate.Date;
+            command.Parameters.Add("viewerGuidIn", MySqlDbType.String).Value = loggedInUserGuid;
 
             await using (var reader = await command.ExecuteReaderAsync())
             {
@@ -154,6 +173,7 @@ namespace intellectualconversationforumAPI.Controllers
                 {
                     while (await reader.ReadAsync())
                     {
+                        var distanceOrdinal = reader.GetOrdinal("DistanceInMiles");
                         result.MostActiveMembers.Add(
                             new MemberParticipationActivity
                             {
@@ -166,6 +186,9 @@ namespace intellectualconversationforumAPI.Controllers
                                 City = MySqlDataReaderHelper.GetNullableString(reader, "City"),
                                 State = MySqlDataReaderHelper.GetNullableString(reader, "State"),
                                 PostsInRange = MySqlDataReaderHelper.GetInt(reader, "PostsInRange"),
+                                DistanceInMiles = reader.IsDBNull(distanceOrdinal)
+                                    ? null
+                                    : reader.GetDouble(distanceOrdinal),
                                 CommentsInRange = MySqlDataReaderHelper.GetInt(reader, "CommentsInRange"),
                                 TotalContributions = MySqlDataReaderHelper.GetInt(reader, "TotalContributions"),
                                 LifetimePosts = MySqlDataReaderHelper.GetInt(reader, "LifetimePosts"),
@@ -182,6 +205,7 @@ namespace intellectualconversationforumAPI.Controllers
                 {
                     while (await reader.ReadAsync())
                     {
+                        var distanceOrdinal = reader.GetOrdinal("DistanceInMiles");
                         result.ParticipationPatterns.Add(
                             new MemberParticipationPattern
                             {
@@ -193,6 +217,9 @@ namespace intellectualconversationforumAPI.Controllers
                                 Zipcode = MySqlDataReaderHelper.GetInt(reader, "Zipcode"),
                                 City = MySqlDataReaderHelper.GetNullableString(reader, "City"),
                                 State = MySqlDataReaderHelper.GetNullableString(reader, "State"),
+                                DistanceInMiles = reader.IsDBNull(distanceOrdinal)
+                                    ? null
+                                    : reader.GetDouble(distanceOrdinal),
                                 ParticipationType = MySqlDataReaderHelper.GetString(reader, "ParticipationType"),
                                 PostsInRange = MySqlDataReaderHelper.GetInt(reader, "PostsInRange"),
                                 CommentsInRange = MySqlDataReaderHelper.GetInt(reader, "CommentsInRange"),
@@ -210,6 +237,7 @@ namespace intellectualconversationforumAPI.Controllers
                 {
                     while (await reader.ReadAsync())
                     {
+                        var distanceOrdinal = reader.GetOrdinal("DistanceInMiles");
                         result.MemberRetention.Add(
                             new MemberParticipationRetention
                             {
@@ -221,6 +249,9 @@ namespace intellectualconversationforumAPI.Controllers
                                 Zipcode = MySqlDataReaderHelper.GetInt(reader, "Zipcode"),
                                 City = MySqlDataReaderHelper.GetNullableString(reader, "City"),
                                 State = MySqlDataReaderHelper.GetNullableString(reader, "State"),
+                                DistanceInMiles = reader.IsDBNull(distanceOrdinal)
+                                    ? null
+                                    : reader.GetDouble(distanceOrdinal),
                                 DateAdded = MySqlDataReaderHelper.GetDateTime(reader, "DateAdded"),
                                 RetentionType = MySqlDataReaderHelper.GetString(reader, "RetentionType"),
                                 LifetimePosts = MySqlDataReaderHelper.GetInt(reader, "LifetimePosts"),

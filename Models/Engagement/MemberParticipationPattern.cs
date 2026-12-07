@@ -18,6 +18,8 @@
 
         public string? State { get; set; }
 
+        public double? DistanceInMiles { get; set; }
+
         public string ParticipationType { get; set; } = string.Empty;
 
         public int PostsInRange { get; set; }
