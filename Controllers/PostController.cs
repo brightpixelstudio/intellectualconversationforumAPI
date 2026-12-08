@@ -345,6 +345,8 @@ namespace intellectualconversationforumAPI.Controllers
                 // Result set 1: Post information
                 if (await reader.ReadAsync())
                 {
+                    var distanceOrdinal = reader.GetOrdinal("distanceinmiles");
+
                     post = new GetPost
                     {
                         postid = Convert.ToInt32(reader["postid"]),
@@ -368,6 +370,9 @@ namespace intellectualconversationforumAPI.Controllers
                         city = reader["city"] as string,
                         state = reader["state"] as string,
                         zipcode = Convert.ToInt32(reader["zipcode"]),
+                        distanceinmiles = reader.IsDBNull(distanceOrdinal)
+                            ? null
+                            : reader.GetDouble(distanceOrdinal),
                         commentsclosed = Convert.ToSByte(reader["commentsclosed"]),
                         profileimagekey = reader["profileimagekey"] as string
                     };
@@ -840,8 +845,6 @@ namespace intellectualconversationforumAPI.Controllers
             }
         }
 
-
-
         [HttpPost(Name = "AddComment")]
         public async Task<ActionResult> AddComment(
             string postguid,
@@ -997,7 +1000,6 @@ namespace intellectualconversationforumAPI.Controllers
                 }
             }
         }
-
 
         [HttpDelete(Name = "DeletePost")]
         public async Task<ActionResult> DeletePost(string guid)

@@ -25,7 +25,7 @@ namespace intellectualconversationAPI.Models.Posts
         public string? city { get; set; }
         public string? state { get; set; }
         public int? zipcode { get; set; }
-
+        public double? distanceinmiles { get; set; }
         public sbyte commentsclosed { get; set; }
         public string? profileimagekey { get; set; }
         public string? profileimageurl { get; set; }

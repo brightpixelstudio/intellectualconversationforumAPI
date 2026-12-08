@@ -80,7 +80,7 @@ namespace intellectualconversationforumAPI.Controllers
 
         [Authorize]
         [HttpGet("SearchMembers")]
-        public async Task<IActionResult> SearchMembers([FromQuery] string searchText)
+        public async Task<IActionResult> SearchMembers([FromQuery] string searchText, bool isAdmin)
         {
             // Get the logged-in member from the JWT
             var loggedInUserGuid = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -105,7 +105,7 @@ namespace intellectualconversationforumAPI.Controllers
 
                 await using (var command = connection.CreateCommand())
                 {
-                    command.CommandText = "AdminSearchMembers";
+                    command.CommandText = "GetSearchMembers";
                     command.CommandType = System.Data.CommandType.StoredProcedure;
 
                     var parameter = command.CreateParameter();
@@ -117,6 +117,11 @@ namespace intellectualconversationforumAPI.Controllers
                     parameter2.ParameterName = "viewerGuidIn";
                     parameter2.Value = loggedInUserGuid;
                     command.Parameters.Add(parameter2);
+
+                    var parameter3 = command.CreateParameter();
+                    parameter3.ParameterName = "isAdminIn";
+                    parameter3.Value = isAdmin;
+                    command.Parameters.Add(parameter3);
 
                     await using var reader = await command.ExecuteReaderAsync();
 
