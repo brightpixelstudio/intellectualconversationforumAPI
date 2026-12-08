@@ -969,7 +969,7 @@ namespace intellectualconversationforumAPI.Controllers
 
                 // Add notification
                 await using var notificationCommand =
-                    new MySqlCommand("AddNotification", connection);
+                    new MySqlCommand("InsertNotification", connection);
 
                 notificationCommand.CommandType = CommandType.StoredProcedure;
 
