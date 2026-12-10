@@ -20,6 +20,7 @@ namespace intellectualconversationAPI.Models.Member
         public string? state { get; set; }
         public double? distanceinmiles { get; set; }
         public int count { get; set; }
+        public int totalsparks { get; set; }
         public string? profile { get; set; }
         public DateTime? datelastpost { get; set; }
         public DateTime datelastlogin { get; set; }

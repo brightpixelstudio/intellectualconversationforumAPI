@@ -122,6 +122,7 @@ namespace intellectualconversationforumAPI.Controllers
                         city = reader.GetString(reader.GetOrdinal("city")),
                         state = reader.GetString(reader.GetOrdinal("state")),
                         zipcode = reader.GetInt32(reader.GetOrdinal("zipcode")),
+                        totalsparks = reader.GetInt32(reader.GetOrdinal("totalsparks")),                   
                         distanceinmiles = reader.IsDBNull(distanceOrdinal)
                             ? null
                             : reader.GetDouble(distanceOrdinal),
@@ -251,6 +252,7 @@ namespace intellectualconversationforumAPI.Controllers
                         city = reader.GetString(reader.GetOrdinal("city")),
                         state = reader.GetString(reader.GetOrdinal("state")),
                         zipcode = reader.GetInt32(reader.GetOrdinal("zipcode")),
+                        totalsparks = reader.GetInt32(reader.GetOrdinal("totalsparks")),
                         distanceinmiles = reader.IsDBNull(distanceOrdinal)
                             ? null
                             : reader.GetDouble(distanceOrdinal),
@@ -491,7 +493,8 @@ namespace intellectualconversationforumAPI.Controllers
                     while (await reader.ReadAsync())
                     {
                         var distanceOrdinal = reader.GetOrdinal("distanceinmiles");
-
+                        var totalsparksOrdinal = reader.GetOrdinal("totalsparks");
+                        
                         // Map your object manually to prevent tracking/stale data leaks
                         var record = new GetPostComments
                         {
@@ -517,6 +520,9 @@ namespace intellectualconversationforumAPI.Controllers
                             city = reader.GetString("city"),
                             state = reader.GetString("state"),
                             zipcode = reader.GetInt32("zipcode"),
+                            totalsparks = reader.IsDBNull(totalsparksOrdinal)
+                                ? null
+                                : reader.GetInt32(totalsparksOrdinal),
                             distanceinmiles = reader.IsDBNull(distanceOrdinal)
                                 ? null
                                 : reader.GetDouble(distanceOrdinal),

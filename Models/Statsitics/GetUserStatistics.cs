@@ -16,5 +16,7 @@ namespace intellectualconversationAPI.Models.Statsitics
 
         public int TotalPostsRated { get; set; }
         public int TotalCommentsRated { get; set; }
+        public int TotalSparks { get; set; }
+
     }
 }

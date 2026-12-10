@@ -1,12 +1,11 @@
-using Microsoft.EntityFrameworkCore;
-using intellectualconversationAPI.Data;
-using intellectualconversationAPI.Services;
-
 // images
 using Azure.Storage.Blobs;
-
+using intellectualconversationAPI.Data;
+using intellectualconversationAPI.Services;
+using intellectualconversationforumAPI.Data;
 // secure login
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 
@@ -61,6 +60,9 @@ builder.Services.AddScoped<IProfileImageSafetyService, ProfileImageSafetyService
 
 // 9. Password service
 builder.Services.AddScoped<PasswordService>();
+
+// 10. Admin type service
+builder.Services.AddScoped<UserAuthorizationHelper>();
 
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException("Jwt:Key is missing.");

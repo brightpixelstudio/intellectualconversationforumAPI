@@ -273,6 +273,7 @@ namespace intellectualconversationforumAPI.Controllers
                 member.state,
                 member.distanceinmiles,
                 member.count,
+                member.totalsparks,
                 member.profile,
                 member.datelastpost,
                 member.datelastlogin,
